@@ -1,0 +1,60 @@
+# ============================================================
+#  광해(빛공해) 지도 받아 오기 (GitHub Actions 실행 설정)
+#  - 학급 GitHub 페이지 저장소(index.html이 있는 저장소)의 .github/workflows/ 폴더에 '새 파일'로 넣으세요
+#    (컴시간 수집 .yml과는 완전히 따로입니다. 컴시간 파일은 건드리지 마세요)
+#  - 하는 일: lp_fetch.py 를 실행해서 lightpollution/korea.png, korea.json 을 만들고 저장소에 올림
+#    → GitHub Pages 주소/lightpollution/ 에 공개되고, 학급 웹앱이 이것을 읽어 광해 지도를 보여 줌
+# ============================================================
+name: 광해 지도 받기
+
+on:
+  # ① 한 달에 한 번 자동 실행 (매달 1일 한국 시간 12:23 = UTC 03:23)
+  #    광해 지도는 1년에 한 번쯤 새로 나오므로 한 달에 한 번이면 충분해요
+  schedule:
+    - cron: '23 3 1 * *'
+  # ② Actions 탭의 [Run workflow] 버튼으로 바로 실행 (처음 한 번은 이걸로 실행해 주세요)
+  workflow_dispatch:
+
+# 만든 그림을 저장소에 올릴 수 있는 권한
+permissions:
+  contents: write
+
+# 두 번 겹쳐 돌지 않게
+concurrency:
+  group: lightpollution-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # 저장소의 파일(lp_fetch.py)을 가져옴
+      - uses: actions/checkout@v4
+
+      # 파이썬 준비
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # 필요한 도구 (그림 다루기·인터넷)
+      - name: 도구 준비
+        run: pip install --quiet requests pillow numpy
+
+      # 광해 지도 받아서 한반도 부분 만들기
+      - name: 광해 지도 받아 한반도 부분 만들기
+        run: python lp_fetch.py
+
+      # 바뀐 것이 있을 때만 저장소에 올림 (같으면 아무것도 안 함)
+      - name: 저장소에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lightpollution/
+          if git diff --cached --quiet; then
+            echo "바뀐 것이 없어서 올리지 않았어요"
+          else
+            git commit -m "광해 지도 갱신 ($(date -u +%Y-%m-%d))"
+            git push
+            echo "새 광해 지도를 올렸어요"
+          fi
