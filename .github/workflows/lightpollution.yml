@@ -68,5 +68,6 @@ jobs:
         run: |
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null \
             && echo "GitHub 페이지를 다시 만들라고 요청했어요 (1~2분 뒤 반영)" \
-            || echo "요청하지 못했어요 (페이지 설정이 'GitHub Actions' 방식이면 정상입니다)"
+            || echo "요청하지 못했어요 → 저장소 Settings → Pages 에서 Source를 'Deploy from a branch', Branch를 'main' / '(root)'로 하고 Save 해 주세요"
           echo "확인 주소: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/lightpollution/korea.json"
+          echo "학급 웹앱(관리자 화면 광해 칸)에 붙여 넣을 주소: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
